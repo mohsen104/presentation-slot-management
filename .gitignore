@@ -1,0 +1,36 @@
+# Binaries
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test artifacts
+*.test
+*.out
+coverage.*
+
+# Go build cache / vendor
+vendor/
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Air (hot reload)
+tmp/
+.air.local.toml
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+# Diagnostic profiles
+*.pprof
+trace.out
+goroutines.txt

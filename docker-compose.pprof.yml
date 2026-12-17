@@ -1,0 +1,9 @@
+# Explicit opt-in diagnostics overlay. Do not include this in public ingress.
+services:
+  api:
+    environment:
+      PPROF_ENABLED: "true"
+      # Bind inside the container so the loopback-only host mapping can reach it.
+      PPROF_ADDR: "0.0.0.0:6060"
+    ports:
+      - "127.0.0.1:${PPROF_HOST_PORT:-6060}:6060"

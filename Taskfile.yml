@@ -1,0 +1,78 @@
+version: '3'
+dotenv: ['.env']
+tasks:
+  run:
+    cmds: ['go run ./cmd/api']
+  build:
+    cmds: ['go build -buildvcs=false -o bin/api ./cmd/api']
+  fmt:
+    cmds: ['gofmt -w .']
+  vet:
+    cmds: ['go vet ./...']
+  test:
+    cmds: ['go test ./...']
+  test-race:
+    cmds: ['go test -race ./...']
+  integration:
+    preconditions:
+      - sh: 'test -n "$TEST_DATABASE_URL" && test -n "$TEST_REDIS_ADDR" && test -n "$TEST_S3_ENDPOINT" && test -n "$TEST_S3_ACCESS_KEY" && test -n "$TEST_S3_SECRET_KEY"'
+        msg: 'Set database, Redis and S3 test variables to disposable test services.'
+    cmds: ['go test -race -count=1 ./...']
+  sqlc:
+    cmds: ['go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate']
+  swagger:
+    cmds: ['go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g cmd/api/main.go -o docs --parseInternal']
+  migrate-up:
+    preconditions:
+      - sh: 'test -n "$DB_URL"'
+        msg: 'Set DB_URL to the target database URL.'
+    cmds: ['go run -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.19.0 -path migrations -database "$DB_URL" up']
+  migrate-down:
+    preconditions:
+      - sh: 'test -n "$DB_URL"'
+        msg: 'Set DB_URL to the target database URL.'
+    cmds: ['go run -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.19.0 -path migrations -database "$DB_URL" down 1']
+  migrate-create:
+    requires:
+      vars: [NAME]
+    cmds: ['go run -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.19.0 create -ext sql -dir migrations -seq {{.NAME}}']
+  docker-up:
+    cmds: ['docker compose up --build -d']
+  docker-down:
+    cmds: ['docker compose down']
+  lint:
+    cmds: ['go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.7.2 run']
+
+  monitoring-up:
+    desc: Start the API stack with Prometheus and provisioned Grafana
+    cmds: ['docker compose --profile monitoring up --build -d']
+  monitoring-logs:
+    cmds: ['docker compose --profile monitoring logs --tail=100 grafana prometheus']
+
+  pprof-up:
+    desc: Start the API with a loopback-only published profiling port
+    cmds: ['docker compose -f docker-compose.yml -f docker-compose.pprof.yml up --build -d']
+  pprof-down:
+    desc: Recreate the API without the profiling overlay or published debug port
+    cmds: ['docker compose up -d --force-recreate api']
+
+  pprof-run:
+    desc: Run the API with local-only Go profiling enabled
+    env:
+      PPROF_ENABLED: "true"
+      PPROF_ADDR: "127.0.0.1:6060"
+    cmds: ['go run ./cmd/api']
+
+  files-test:
+    desc: Run file module tests against real PostgreSQL, Redis and RustFS
+    preconditions:
+      - sh: 'test -n "$TEST_DATABASE_URL" && test -n "$TEST_REDIS_ADDR" && test -n "$TEST_S3_ENDPOINT" && test -n "$TEST_S3_ACCESS_KEY" && test -n "$TEST_S3_SECRET_KEY"'
+        msg: Set disposable database, Redis and S3 test connection variables.
+    cmds: ['go test -race -count=1 ./internal/modules/file']
+
+  notifications-test:
+    desc: Run notification integration tests with real PostgreSQL and Redis
+    preconditions:
+      - sh: 'test -n "$TEST_DATABASE_URL" && test -n "$TEST_REDIS_ADDR"'
+        msg: Set disposable database and Redis test connection variables.
+    cmds: ['go test -race -count=1 ./internal/modules/notification/...']

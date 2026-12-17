@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+*.md
+Dockerfile
+docker-compose*.yml
+bin/
+tmp/
+vendor/
+prometheus/
+grafana/
+pgadmin/

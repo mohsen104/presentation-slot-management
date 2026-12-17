@@ -1,0 +1,72 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: boilerplate_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d boilerplate_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      rustfs:
+        image: rustfs/rustfs:1.0.7
+        env:
+          RUSTFS_ACCESS_KEY: ci-files-access
+          RUSTFS_SECRET_KEY: ci-files-secret-password-123456789
+          RUSTFS_VOLUMES: /data
+          RUSTFS_ADDRESS: 0.0.0.0:9000
+          RUSTFS_CONSOLE_ENABLE: 'false'
+        ports: ['9000:9000']
+        options: >-
+          --health-cmd "curl -fsS http://127.0.0.1:9000/health"
+          --health-interval 10s --health-timeout 5s --health-retries 15 --health-start-period 30s
+    env:
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/boilerplate_test?sslmode=disable
+      TEST_REDIS_ADDR: localhost:6379
+      TEST_S3_ENDPOINT: http://localhost:9000
+      TEST_S3_ACCESS_KEY: ci-files-access
+      TEST_S3_SECRET_KEY: ci-files-secret-password-123456789
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: go build -buildvcs=false ./cmd/...
+      - run: go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 generate
+      - run: go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g cmd/api/main.go -o docs --parseInternal
+      - run: git diff --exit-code -- docs internal/platform/database/sqlc
+
+  monitoring:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cp .env.example .env
+      - run: docker compose --profile monitoring config --quiet
+      - run: docker compose --profile monitoring up --build --wait --wait-timeout 240
+      - run: python scripts/monitoring_traffic.py --duration 45
+      - run: python scripts/check_monitoring.py
+      - name: Show monitoring logs on failure
+        if: failure()
+        run: docker compose --profile monitoring logs --tail=100 api prometheus grafana
+      - name: Clean up temporary CI data
+        if: always()
+        run: docker compose --profile monitoring down -v
