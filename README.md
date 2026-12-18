@@ -13,6 +13,27 @@ A standalone Go backend based on the full [Go API Boilerplate](https://github.co
 
 The included [presentation guide](docs/presentations.md) describes the API, waitlist semantics, concurrency rules, permissions and Grafana panels.
 
+## Web workspace
+
+The `fullstack-ui` branch adds **Slotboard**, an English Next.js, TypeScript, shadcn/ui, and Tailwind workspace connected to the existing Go API.
+
+1. Copy `.env.example` to `.env` and run `docker compose up --build -d`.
+2. Open [Slotboard](http://localhost:3000) and create an account. Use **Organizer** to create a room and a round, generate slots, and publish the round. Grant organizer access first with `docker compose exec api ./presentation-organizer -email organizer@example.com`, using your actual registered email.
+3. For an automatic move test, open two independent browser sessions. Book Slot A in one session and Slot B in the other. In the Slot B session, open Slot A's waitlist dialog and agree to automatic promotion. Then cancel the **booking** for Slot A in the first session.
+4. In the second session, check **My bookings**, **Waitlist**, and **Notifications**. The booking should move to Slot A and the waitlist entry should show Promoted. Return to the schedule and confirm Slot B is available again, then book it in the first session.
+
+The frontend refreshes active views periodically and also offers a manual **Refresh** button. Browser requests use a same-origin Next.js proxy so no API CORS changes are required. Sessions are stored per browser tab. Use separate browser profiles, or a regular and a private window, to test multiple presenters.
+
+For development with a separately running API:
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+The proxy defaults to `http://127.0.0.1:8000/api/v1`. Set `BACKEND_API_URL` on the Next.js server to use a different backend.
+
 ## Quick start
 
 Copy `.env.example` to `.env` and replace the development credentials before deployment.
@@ -27,6 +48,7 @@ On PowerShell, use `Copy-Item .env.example .env`. The migration service applies 
 
 | Service | Default address |
 | --- | --- |
+| Slotboard | http://localhost:3000 |
 | API | http://localhost:8000 |
 | Swagger UI | http://localhost:8000/swagger/index.html |
 | PostgreSQL | localhost:55432 |

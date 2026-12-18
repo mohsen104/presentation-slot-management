@@ -208,6 +208,18 @@ services:
     security_opt: ["no-new-privileges:true"]
     networks: [monitoring]
 
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_API_URL: http://api:8000/api/${APP_API_VERSION:-v1}
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+
 networks:
   backend:
   monitoring:
