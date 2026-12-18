@@ -154,7 +154,7 @@ function Workspace({ session, onLogout }: { session: Session; onLogout: () => vo
       } finally { pending = false; }
     }
     void load();
-    const interval = window.setInterval(() => { if (!document.hidden) void load(); }, 6000);
+    const interval = window.setInterval(() => { if (!document.hidden) void load(); }, 12000);
     const refreshVisible = () => { if (!document.hidden) void load(); };
     document.addEventListener("visibilitychange", refreshVisible);
     return () => { window.clearInterval(interval); document.removeEventListener("visibilitychange", refreshVisible); controller.abort(); };

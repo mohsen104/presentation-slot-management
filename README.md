@@ -23,6 +23,7 @@ The `fullstack-ui` branch adds **Slotboard**, an English Next.js, TypeScript, sh
 4. In the second session, check **My bookings**, **Waitlist**, and **Notifications**. The booking should move to Slot A and the waitlist entry should show Promoted. Return to the schedule and confirm Slot B is available again, then book it in the first session.
 
 The frontend refreshes active views periodically and also offers a manual **Refresh** button. Browser requests use a same-origin Next.js proxy so no API CORS changes are required. Sessions are stored per browser tab. Use separate browser profiles, or a regular and a private window, to test multiple presenters.
+The local branch sample sets `RATE_LIMIT_REQUESTS_PER_WINDOW=600` for several test sessions behind the same frontend proxy. If you reuse an existing `.env` from the backend-only branch, copy that setting before starting Compose.
 
 For development with a separately running API:
 
